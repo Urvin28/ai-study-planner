@@ -117,3 +117,22 @@ def load_from_feed(link_or_file):
         if assignment not in assignments:
             assignments.append(assignment)
     return assignments
+
+
+def load_assignments(feed_link=None):
+    """Main function the rest of the project uses to get assignments.
+
+    If a Canvas feed link is given, load from Canvas.
+    If not (or if Canvas fails), use the sample data so the program still works.
+    """
+    if feed_link:
+        assignments = load_from_feed(feed_link)
+        if assignments:
+            return assignments
+        print("Using sample data instead.")
+    return load_from_csv("data/sample_assignments.csv")
+
+
+if __name__ == "__main__":
+    for assignment in load_assignments():
+        print(assignment)
