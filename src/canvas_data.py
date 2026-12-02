@@ -1,3 +1,4 @@
+import csv
 from datetime import date, datetime
 
 class Assignment:
@@ -58,3 +59,24 @@ def to_hours(value):
     if hours < 0:
         raise ValueError("Estimated hours cannot be negative")
     return hours
+
+def load_from_csv(path):
+    """Read assignments from a CSV file. Rows with bad data are skipped."""
+    try:
+        with open(path, newline="") as file:
+            rows = list(csv.DictReader(file))
+    except FileNotFoundError:
+        print(f"Could not find the file: {path}")
+        return []
+
+    assignments = []
+    for row in rows:
+        try:
+            assignment = Assignment(row["course"], row["title"], row["due_date"],
+                                    row["estimated_hours"], row["completed"] == "true")
+        except ValueError as error:
+            print(f"Skipping a row: {error}")
+            continue
+        if assignment not in assignments:
+            assignments.append(assignment)
+    return assignments
