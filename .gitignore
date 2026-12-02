@@ -9,3 +9,6 @@ data/my_*
 outputs/*
 !outputs/.gitkeep
 .DS_Store
+
+.venv/
+__pycache__/
