@@ -1,0 +1,14 @@
+
+# React
+frontend/node_modules/
+frontend/dist/
+
+# Secrets and real student data - never commit
+.env
+data/my_*
+outputs/*
+!outputs/.gitkeep
+.DS_Store
+
+.venv/
+__pycache__/
