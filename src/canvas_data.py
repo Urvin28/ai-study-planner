@@ -1,4 +1,6 @@
 import csv
+import urllib.request
+from icalendar import Calendar
 from datetime import date, datetime
 
 class Assignment:
@@ -60,6 +62,8 @@ def to_hours(value):
         raise ValueError("Estimated hours cannot be negative")
     return hours
 
+
+
 def load_from_csv(path):
     """Read assignments from a CSV file. Rows with bad data are skipped."""
     try:
@@ -77,6 +81,39 @@ def load_from_csv(path):
         except ValueError as error:
             print(f"Skipping a row: {error}")
             continue
+        if assignment not in assignments:
+            assignments.append(assignment)
+    return assignments
+
+
+def load_from_feed(link_or_file):
+    """Read assignments from a Canvas Calendar Feed link or a downloaded .ics file."""
+    try:
+        if link_or_file.startswith("http"):
+            text = urllib.request.urlopen(link_or_file).read()
+        else:
+            text = open(link_or_file, "rb").read()
+        calendar = Calendar.from_ical(text)
+    except Exception as error:
+        print(f"Could not read the calendar feed: {error}")
+        return []
+
+    assignments = []
+    for event in calendar.walk("VEVENT"):
+        if "assignment" not in str(event.get("UID")):
+            continue
+
+        summary = str(event.get("SUMMARY"))
+        if "[" not in summary:
+            continue
+        title, course = summary.rsplit("[", 1)
+        course = course.rstrip("]")
+
+        due = event.get("DTSTART").dt
+        if isinstance(due, datetime):
+            due = due.astimezone().date()
+
+        assignment = Assignment(course, title, due)
         if assignment not in assignments:
             assignments.append(assignment)
     return assignments
