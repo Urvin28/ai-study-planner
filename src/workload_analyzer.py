@@ -1,18 +1,7 @@
-"""Analyze assignment workload and calculate deadline-aware priorities.
 
-Expected assignment fields:
-    course: str
-    title: str
-    due_date: date or ISO-format date string
-    estimated_hours: number or None
-
-The analyzer will preserve the assignment fields and add workload, urgency,
-and priority values for the weekly scheduler.
-"""
-
-
+from src.models import Assignment
 from math import isfinite
-
+import re
 
 def validate_estimate(hours):
     """Check a workload estimate received from the Assignment model."""
@@ -23,4 +12,56 @@ def validate_estimate(hours):
     if not isfinite(hours):
         raise ValueError("Estimated hours must be a finite number.")
 
-    
+
+
+def estimate_workload(assignment: Assignment, default_hours: float) -> float:
+    """ Returns the hours to plan for one assignment """
+    hours = assignment.estimated_hours
+
+    if hours is None:
+        hours = default_hours
+
+
+    validate_estimate(hours)
+    if hours < 0:
+        raise ValueError("Estimated hours must be non-negative.")
+
+    return hours
+        
+def build_workload_report(
+        assignments: list[Assignment],
+        default_hours: float,
+        title_hours: dict[str, float] = None,) -> dict[dict]:
+    """ Estimate study time for unfinished assignments"""
+
+    title_hours = title_hours or {}
+    report = []
+
+    for assignment in assignments:
+        if assignment.completed:
+            continue
+
+        fallback_hours = default_hours
+        source = "default"
+
+        if assignment.estimated_hours is not None:
+            source = "existing estimate"
+
+        else:
+            title = assignment.title.casefold()
+            for keyword, hours in title_hours.items():
+                pattern = rf"\b{re.escape(keyword.casefold())}\b"
+                if re.search(pattern, title):
+                    fallback_hours = hours
+                    source = f"keyword match: {keyword}"
+                    break
+
+        row = assignment.to_dict()
+        row["planned_hours"] = estimate_workload(assignment, fallback_hours)
+        row["estimate_source"] = source
+        row["used_default_estimate"] = source == "default"
+        report.append(row)
+
+    return report
+
+
