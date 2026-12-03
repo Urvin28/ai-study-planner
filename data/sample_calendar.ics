@@ -4,6 +4,7 @@ BEGIN:VEVENT
 UID:event-assignment-1001
 DTSTART:20261203T045900Z
 SUMMARY:Homework 5 [Machine Learning]
+DESCRIPTION:Answer questions 1-4 from Chapter 6 and submit a PDF.
 END:VEVENT
 BEGIN:VEVENT
 UID:event-assignment-1002
