@@ -1,0 +1,18 @@
+Machine Learning - Syllabus (made-up sample)
+
+Grading
+Homework ........ 20%
+Quizzes ......... 10%
+Final Project ... 30%
+Exams ........... 40%
+
+Late homework loses 10% per day.
+
+Important Dates
+Homework 5: December 2
+Quiz 4: December 5
+Midterm 2: December 8
+Homework 6: December 9
+Final Project Report: December 14
+Final Exam: December 16
+Office hours: Tuesday
