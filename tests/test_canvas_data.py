@@ -28,3 +28,7 @@ def test_load_with_syllabus():
     titles = [a.title for a in assignments]
     assert "Midterm 2" in titles
     assert assignments[0].weight == 20
+
+def test_feed_reads_description():
+    assignments = load_from_feed("data/sample_calendar.ics")
+    assert assignments[0].description == "Answer questions 1-4 from Chapter 6 and submit a PDF."

@@ -14,6 +14,7 @@ class Assignment:
         self.due_date = to_date(due_date)
         self.estimated_hours = to_hours(estimated_hours)
         self.completed = completed
+        self.description = ""
         self.weight = None
 
     def to_dict(self):
@@ -24,6 +25,7 @@ class Assignment:
             "due_date": self.due_date.isoformat(),
             "estimated_hours": self.estimated_hours,
             "completed": self.completed,
+            "description": self.description,
             "weight": self.weight,
         }
 
