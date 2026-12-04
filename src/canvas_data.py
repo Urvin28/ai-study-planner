@@ -59,6 +59,7 @@ def load_from_feed(link_or_file):
             due = due.astimezone().date()
 
         assignment = Assignment(course, title, due)
+        assignment.description = str(event.get("DESCRIPTION", "")).strip()
         if assignment not in assignments:
             assignments.append(assignment)
     return assignments
