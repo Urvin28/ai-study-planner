@@ -1,4 +1,4 @@
-
+from datetime import date 
 from src.models import Assignment
 from math import isfinite
 import re
@@ -71,3 +71,23 @@ def build_workload_report(
         report.append(row)
 
     return report
+
+
+def prioritize_workload(report: list[dict], planning_date: date) -> list[dict]:
+    """Sort upcoming assignments by deadline and put overdue work last."""
+    prioritized = []
+
+    for row in report:
+        due_date = date.fromisoformat(row["due_date"])
+        days_until_due = (due_date - planning_date).days
+
+        prioritized.append({
+            **row,
+            "days_until_due": days_until_due,
+            "is_overdue": days_until_due < 0,
+        })
+
+    return sorted(
+        prioritized,
+        key=lambda row: (row["is_overdue"], row["due_date"]),
+    )
