@@ -91,3 +91,29 @@ def prioritize_workload(report: list[dict], planning_date: date) -> list[dict]:
         prioritized,
         key=lambda row: (row["is_overdue"], row["due_date"]),
     )
+
+
+class WorkloadAnalyzer:
+    """Prepare prioritized assignment for the weekly schedule."""
+
+    def __init__(
+            self, 
+            assignments: list[Assignment],
+            default_hours: float = 2.0,
+            title_hours: dict[str, float] | None = None
+    ):
+        """Store the assignments and settings used to estimate study time"""
+        self.assignments = assignments
+        self.default_hours = default_hours
+        self.title_hours = title_hours
+
+    def prepare(self, planning_date: date) -> list[dict]:
+        """Return a prioritized workload report for the given date."""
+        report = build_workload_report(
+            self.assignments,
+            self.default_hours,
+            self.title_hours,
+        )
+        return prioritize_workload(report, planning_date)
+
+    
