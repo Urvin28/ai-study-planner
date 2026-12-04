@@ -29,11 +29,11 @@ def estimate_workload(assignment: Assignment, default_hours: float) -> float:
     return hours
         
 def build_workload_report(
-        assignments: list[Assignment],
-        default_hours: float,
-        title_hours: dict[str, float] = None,) -> dict[dict]:
-    """ Estimate study time for unfinished assignments"""
-
+    assignments: list[Assignment],
+    default_hours: float,
+    title_hours: dict[str, float] | None = None,
+) -> list[dict]:
+    """Return planned hours and the estimate source for unfinished assignments."""
     title_hours = title_hours or {}
     report = []
 
@@ -46,14 +46,22 @@ def build_workload_report(
 
         if assignment.estimated_hours is not None:
             source = "existing estimate"
-
         else:
-            title = assignment.title.casefold()
-            for keyword, hours in title_hours.items():
-                pattern = rf"\b{re.escape(keyword.casefold())}\b"
-                if re.search(pattern, title):
-                    fallback_hours = hours
-                    source = f"keyword match: {keyword}"
+            description = getattr(assignment, "description", None) or ""
+            fields = (
+                ("keyword match", assignment.title),
+                ("description match", description),
+            )
+
+            for label, text in fields:
+                for keyword, hours in title_hours.items():
+                    pattern = rf"\b{re.escape(keyword.casefold())}\b"
+                    if re.search(pattern, text.casefold()):
+                        fallback_hours = hours
+                        source = f"{label}: {keyword}"
+                        break
+
+                if source != "default":
                     break
 
         row = assignment.to_dict()
@@ -63,5 +71,3 @@ def build_workload_report(
         report.append(row)
 
     return report
-
-
