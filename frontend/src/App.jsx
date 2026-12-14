@@ -12,6 +12,30 @@ function shift(date, n) {
   next.setDate(next.getDate() + n)
   return next
 }
+function assignmentKey(item) {
+  return JSON.stringify([item.course.trim(), item.title.trim(), item.due_date])
+}
+
+function sortAssignments(assignments, done, today) {
+  const upcoming = []
+  const overdue = []
+  const completed = []
+  for (const item of assignments) {
+    if (item.completed) continue
+    if (done.has(assignmentKey(item))) completed.push(item)
+    else if (item.due_date < today) overdue.push(item)
+    else upcoming.push(item)
+  }
+  upcoming.sort((a,b) => a.due_date.localeCompare(b.due_date))
+  overdue.sort((a,b) => b.due_date.localeCompare(a.due_date))
+  return { upcoming, overdue, completed }
+}
+
+function hoursLabel(item) {
+  const hours = item.planned_hours ?? item.estimated_hours
+  return hours == null ? 'Refresh for estimate' : `Est. ${hours} h`
+}
+
 function defaultSlot(day = 0, hour = 9) {
   const clock = h => String(h).padStart(2,'0') + ':00'
   return { title: '', type: 'study', day, start: clock(hour), end: hour === 23 ? '23:59' : clock(hour+1) }
@@ -79,8 +103,11 @@ export default function App() {
       const data = await res.json()
       if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Import failed.')
       if (!Array.isArray(data.assignments)) throw new Error('Unexpected assignment response.')
-      if (!data.assignments.length) throw new Error('No assignments returned. Check the feed link.')
-      setNotice('Imported ' + data.assignments.length + ' assignments.')
+      if (!data.assignments.length && !data.imported_count) throw new Error('No assignments returned. Check the feed link.')
+      if (data.assignments.some(item => item.planned_hours == null)) {
+        throw new Error('API returned no planned hours. Restart FastAPI with the updated api/main.py and retry.')
+      }
+      setNotice(data.assignments.length ? 'Canvas updated.' : 'All imported assignments are complete.')
       commit({...profile, assignments:data.assignments})
       setFeed(''); setModal('')
     } catch (err) { setError(err instanceof TypeError ? 'Cannot reach the API. Check that the backend is running.' : err.message) }
@@ -89,7 +116,35 @@ export default function App() {
   function selectProfile(value) {
     setName(value); setOffset(0); setNotice(''); setError(''); setNewName(''); setFeed('')
   }
-  const due = [...assignments].sort((a,b) => String(a.due_date).localeCompare(String(b.due_date)))
+  const done = new Set(profile.done || [])
+  const { upcoming, overdue, completed } = sortAssignments(assignments, done, dateKey(today))
+  const due = [...upcoming, ...overdue]
+  const needsRefresh = due.some(item => item.planned_hours == null)
+
+  function toggleDone(item) {
+    const key = assignmentKey(item)
+    const next = new Set(done)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    commit({...profile, done: [...next]})
+  }
+
+  function renderList(items) {
+    return <ul>{items.map((item, index) => {
+      const key = assignmentKey(item)
+      return <li key={key}>
+        <small>{item.course}</small>
+        <strong>{items === upcoming && `#${index + 1} · `}{item.title}</strong>
+        <div title={item.estimate_source}>{hoursLabel(item)}</div>
+        <small>Due {item.due_date}</small>
+        <label style={{display:'flex', alignItems:'center', marginTop:6}}>
+          <input type="checkbox" style={{width:'auto'}} checked={done.has(key)}
+            onChange={() => toggleDone(item)} />
+          Done in planner
+        </label>
+      </li>
+    })}</ul>
+  }
   return <>
     <nav><div className="brand"><b className="mark">▦</b> Study Planner</div>
       {name && <button onClick={() => selectProfile('')}>{name} · Switch profile</button>}</nav>
@@ -121,7 +176,9 @@ export default function App() {
           <button aria-label="Next week" onClick={() => setOffset(offset+1)}>›</button></div></header>
         <div className="scroll"><div className="grid">
           <div className="cap"></div>{week.map((d,i) => <div className={'day '+(dateKey(d)===dateKey(today)?'current':'')} key={i}>{days[i]}<strong>{d.getDate()}</strong></div>)}
-          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{due.filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map((a,i) => <small key={i}>{a.title}</small>)}</div>)}
+          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{due.filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map((a,i) => <small key={i}>
+            {a.title} · {hoursLabel(a)}
+          </small>)}</div>)}
           <div>{hours.map(h => <div className="hour" key={h}>{hourLabel(h)}</div>)}</div>
           {days.map((day,i) => <div className="column" key={day}>{hours.map(h => <button className="cell" key={h} aria-label={'Add block '+day+' '+hourLabel(h)} onClick={() => edit(defaultSlot(i,h))}/>)}
             {slots.filter(s => s.day===i).map(s => <button key={s.id} className={'block '+s.type}
@@ -129,9 +186,21 @@ export default function App() {
               title={s.title+' '+s.start+'–'+s.end} onClick={() => edit(s)}><b>{s.title}</b><small>{s.start}–{s.end}</small></button>)}</div>)}
         </div></div><footer><span>● Study availability</span><span>● Class / busy</span></footer>
       </section><aside className="card"><h2>Assignments</h2>
-        <button className="connect" onClick={() => open('canvas')}>{due.length?'Refresh Canvas feed':'Connect Canvas'}</button>
-        {due.length ? <ul>{due.map((a,i) => <li key={i}><small>{a.course}</small><strong>{a.title}</strong><small>Due {a.due_date}</small></li>)}</ul> :
-        <p>Import your Canvas calendar to see assignment deadlines here.</p>}</aside></div>
+        <button className="connect" onClick={() => open('canvas')}>
+          {assignments.length ? 'Refresh Canvas feed' : 'Connect Canvas'}
+        </button>
+        {needsRefresh && <p>Refresh Canvas to calculate hours for saved assignments.</p>}
+        <h3>Upcoming ({upcoming.length})</h3>
+        {upcoming.length ? renderList(upcoming) : <p>No upcoming assignments.</p>}
+        {overdue.length > 0 && <details>
+          <summary>Overdue ({overdue.length})</summary>
+          {renderList(overdue)}
+        </details>}
+        {completed.length > 0 && <details>
+          <summary>Completed here ({completed.length})</summary>
+          {renderList(completed)}
+        </details>}
+      </aside></div>
     </main>}
     {modal==='canvas' && <Modal title="Connect Canvas" close={() => { if (!busy) {setModal('');setFeed('')} }}>
       <form onSubmit={importFeed}><label>Canvas calendar feed link<input required type="url" value={feed} disabled={busy} onChange={e => setFeed(e.target.value)} placeholder="https://…" /></label>

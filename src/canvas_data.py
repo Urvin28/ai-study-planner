@@ -58,7 +58,13 @@ def load_from_feed(link_or_file):
         if isinstance(due, datetime):
             due = due.astimezone().date()
 
-        assignment = Assignment(course, title, due)
+        # A past deadline alone does not indicate a submission.
+        completed = (
+            str(event.get("STATUS", "")).upper() == "COMPLETED"
+            or bool(event.get("COMPLETED"))
+            or str(event.get("PERCENT-COMPLETE", "")) == "100"
+        )
+        assignment = Assignment(course, title, due, completed=completed)
         assignment.description = str(event.get("DESCRIPTION", "")).strip()
         if assignment not in assignments:
             assignments.append(assignment)
