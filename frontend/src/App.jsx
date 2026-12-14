@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import AssignmentList from './components/AssignmentList'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const empty = { slots: [], assignments: [] }
@@ -81,10 +82,21 @@ export default function App() {
       if (!Array.isArray(data.assignments)) throw new Error('Unexpected assignment response.')
       if (!data.assignments.length) throw new Error('No assignments returned. Check the feed link.')
       setNotice('Imported ' + data.assignments.length + ' assignments.')
-      commit({...profile, assignments:data.assignments})
+      
+      const key = a => a.course + '|' + a.title + '|' + a.due_date
+      const saved = Object.fromEntries(assignments.map(a => [key(a), a]))
+      const merged = data.assignments.map(a => {
+        const old = saved[key(a)]
+        return old ? {...a, completed: old.completed, estimated_hours: old.estimated_hours ?? a.estimated_hours} : a
+      })
+      commit({...profile, assignments:merged})
+
       setFeed(''); setModal('')
     } catch (err) { setError(err instanceof TypeError ? 'Cannot reach the API. Check that the backend is running.' : err.message) }
     finally { setBusy(false) }
+  }
+  function updateAssignment(target, changes) {
+    commit({...profile, assignments: assignments.map(a => a === target ? {...a, ...changes} : a)})
   }
   function selectProfile(value) {
     setName(value); setOffset(0); setNotice(''); setError(''); setNewName(''); setFeed('')
@@ -121,7 +133,7 @@ export default function App() {
           <button aria-label="Next week" onClick={() => setOffset(offset+1)}>›</button></div></header>
         <div className="scroll"><div className="grid">
           <div className="cap"></div>{week.map((d,i) => <div className={'day '+(dateKey(d)===dateKey(today)?'current':'')} key={i}>{days[i]}<strong>{d.getDate()}</strong></div>)}
-          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{due.filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map((a,i) => <small key={i}>{a.title}</small>)}</div>)}
+          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{due.filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map((a,i) => <small key={i} className={a.completed?'done':''} title={a.course}>{a.title}</small>)}</div>)}
           <div>{hours.map(h => <div className="hour" key={h}>{hourLabel(h)}</div>)}</div>
           {days.map((day,i) => <div className="column" key={day}>{hours.map(h => <button className="cell" key={h} aria-label={'Add block '+day+' '+hourLabel(h)} onClick={() => edit(defaultSlot(i,h))}/>)}
             {slots.filter(s => s.day===i).map(s => <button key={s.id} className={'block '+s.type}
@@ -130,7 +142,7 @@ export default function App() {
         </div></div><footer><span>● Study availability</span><span>● Class / busy</span></footer>
       </section><aside className="card"><h2>Assignments</h2>
         <button className="connect" onClick={() => open('canvas')}>{due.length?'Refresh Canvas feed':'Connect Canvas'}</button>
-        {due.length ? <ul>{due.map((a,i) => <li key={i}><small>{a.course}</small><strong>{a.title}</strong><small>Due {a.due_date}</small></li>)}</ul> :
+        {due.length ? <AssignmentList assignments={assignments} today={dateKey(today)} onChange={updateAssignment} /> :
         <p>Import your Canvas calendar to see assignment deadlines here.</p>}</aside></div>
     </main>}
     {modal==='canvas' && <Modal title="Connect Canvas" close={() => { if (!busy) {setModal('');setFeed('')} }}>
