@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './Assistant.css'
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8001'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 
@@ -60,7 +60,7 @@ export default function Assistant({context, selected, close, confirm, weekLabel}
       setPreview(data.proposal || null)
       setText('')
     } catch (err) {
-      setError(err instanceof TypeError ? 'Start FastAPI on port 8001 and try again.' : err.message)
+      setError(err instanceof TypeError ? 'Start FastAPI on port 8000 and try again.' : err.message)
     } finally {
       setPending(false)
     }

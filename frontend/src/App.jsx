@@ -164,7 +164,7 @@ export default function App() {
     setGenerating(true)
     setError('')
     try {
-      const res = await fetch('http://localhost:8000/api/schedule', {
+      const res = await fetch(`${API_URL}/api/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -359,7 +359,7 @@ export default function App() {
           {days.map((day,i) => <div className="column" key={day}>{hours.map(h => <button className="cell" key={h} aria-label={'Add block '+day+' '+hourLabel(h)} onClick={() => edit(defaultSlot(i,h))}/>)}
             {slots.filter(s => s.day===i).map(s => <button key={s.id} className={'block '+s.type+(s.type==='study' && current.excluded.includes(i) ? ' paused' : '')}
               style={{top:(minutes(s.start)-first*60)/60*52,height:(minutes(s.end)-minutes(s.start))/60*52}}
-              title={s.title+' '+s.start+'–'+s.end} onClick={() => edit(s)}><b>{s.title}</b><small>{s.start}–{s.end}</small></button>)}</div>)}
+              title={s.title+' '+s.start+'–'+s.end} onClick={() => edit(s)}><b>{s.title}</b><small>{s.start}–{s.end}</small></button>)}
             {generatedSchedule.filter(item => item.day === i).map((item, index) => (
               <div
                 key={index}
@@ -372,7 +372,7 @@ export default function App() {
                 <b>{item.title}</b>
                 <small>{item.start} · Study session</small>
               </div>
-            ))}
+            ))}</div>)}
         </div></div><footer><span>● Study availability</span><span>● Class / busy</span></footer>
       </section><aside className="card"><h2>Assignments</h2>
         <button className="connect" onClick={() => open('canvas')}>
