@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './Assistant.css'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8001'
 
 const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 
@@ -49,7 +50,7 @@ export default function Assistant({context, selected, close, confirm, weekLabel}
       assignment:selected ? {title:selected.title.slice(0,500), description} : null,
     }
     try {
-      const response = await fetch('http://127.0.0.1:8001/api/assistant', {
+      const response = await fetch(`${API_URL}/api/assistant`, {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify(request),
       })
