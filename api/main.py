@@ -69,7 +69,7 @@ def import_assignments(request: CalendarRequest):
     if not urlsplit(link).path.endswith(".ics"):
         raise HTTPException(400, "The calendar feed must be an .ics link.")
 
-    return {"assignments": load_from_feed(link)}
+    
 
     assignments = load_from_feed(link)
     analyzer = WorkloadAnalyzer(assignments, title_hours=TITLE_HOURS)
