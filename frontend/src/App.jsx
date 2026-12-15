@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import Assistant from './Assistant'
+import AssignmentList from './components/AssignmentList'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const empty = { slots: [], assignments: [] }
@@ -23,20 +24,28 @@ function sortAssignments(assignments, done, today) {
   const overdue = []
   const completed = []
   for (const item of assignments) {
-    if (item.completed) continue
     if (item.is_reminder) reminders.push(item)
     else if (done.has(assignmentKey(item))) completed.push(item)
     else if (item.due_date < today) overdue.push(item)
     else upcoming.push(item)
   }
-  upcoming.sort((a,b) => a.due_date.localeCompare(b.due_date) || (b.planned_hours ?? 0) - (a.planned_hours ?? 0))
+  upcoming.sort((a,b) => a.due_date.localeCompare(b.due_date) || (studyHours(b) ?? 0) - (studyHours(a) ?? 0))
   overdue.sort((a,b) => b.due_date.localeCompare(a.due_date))
   return { upcoming, overdue, completed, reminders }
 }
 
+function manualHours(item) {
+  // Profiles from the original assignment editor stored edits in estimated_hours.
+  return item.manual_hours ?? (item.planned_hours == null ? item.estimated_hours : null)
+}
+
+function studyHours(item) {
+  return manualHours(item) ?? item.planned_hours ?? item.estimated_hours
+}
+
 function hoursLabel(item) {
   if (item.is_reminder) return 'Reminder only'
-  const hours = item.planned_hours ?? item.estimated_hours
+  const hours = studyHours(item)
   if (hours == null) return 'Refresh for estimate'
   const total = Math.round(hours * 60)
   const parts = []
@@ -135,17 +144,43 @@ export default function App() {
         throw new Error('API returned no planned hours. Restart FastAPI with the updated api/main.py and retry.')
       }
       setNotice(data.assignments.length ? 'Canvas updated.' : 'All imported assignments are complete.')
-      const refreshed = data.assignments
+      const previous = new Map(assignments.map(item => [assignmentKey(item), item]))
+      const refreshed = data.assignments.map(item => {
+        const old = previous.get(assignmentKey(item))
+        const hours = old && manualHours(old)
+        return hours != null && !item.is_reminder ? {...item, manual_hours:hours} : item
+      })
       const active = new Set(refreshed.filter(item => !item.is_reminder).map(assignmentKey))
-      commit({...profile, assignments:refreshed, plans:filterPlans(key => active.has(key))})
+      commit({...profile, assignments:refreshed, done:[...done], plans:filterPlans(key => active.has(key) && !done.has(key))})
       setFeed(''); setModal('')
     } catch (err) { setError(err instanceof TypeError ? 'Cannot reach the API. Check that the backend is running.' : err.message) }
     finally { setBusy(false) }
   }
+  function updateAssignment(target, changes) {
+    const key = assignmentKey(target)
+    const nextDone = new Set(done)
+    if ('completed' in changes) {
+      if (changes.completed) nextDone.add(key)
+      else nextDone.delete(key)
+    }
+    const updated = assignments.map(item => {
+      if (assignmentKey(item) !== key) return item
+      const next = {...item, completed:nextDone.has(key)}
+      if ('estimated_hours' in changes) {
+        const value = changes.estimated_hours
+        const hours = value == null || String(value).trim() === '' ? null : Number(value)
+        if (hours !== null && (!Number.isFinite(hours) || hours < 0)) return next
+        next.manual_hours = hours
+        if (item.planned_hours == null) next.estimated_hours = hours
+      }
+      return next
+    })
+    commit({...profile, assignments:updated, done:[...nextDone], plans:filterPlans(id => !nextDone.has(id))})
+  }
   function selectProfile(value) {
     setName(value); setOffset(0); setNotice(''); setError(''); setNewName(''); setFeed('')
   }
-  const done = new Set(profile.done || [])
+  const done = new Set([...(profile.done || []), ...assignments.filter(a => a.completed).map(assignmentKey)])
   const { upcoming, overdue, completed, reminders } = sortAssignments(assignments, done, dateKey(today))
   const due = [...upcoming, ...overdue, ...reminders]
   const needsRefresh = due.some(item => item.planned_hours == null)
@@ -175,7 +210,7 @@ export default function App() {
     }
     const work = upcoming.map(item => ({
       title:item.title.slice(0,500), course:item.course.slice(0,300), due:item.due_date,
-      minutes:Math.max(0, Math.round((item.planned_hours ?? item.estimated_hours ?? 0)*60)
+      minutes:Math.max(0, Math.round((studyHours(item) ?? 0)*60)
         - (booked.get(assignmentKey(item)) || 0)),
     }))
     const sessions = current.sessions.map(s => ({
@@ -220,10 +255,7 @@ export default function App() {
 
   function toggleDone(item) {
     const key = assignmentKey(item)
-    const next = new Set(done)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    commit({...profile, done: [...next], plans:filterPlans(id => !next.has(id))})
+    updateAssignment(item, {completed:!done.has(key)})
   }
 
   function renderList(items) {
@@ -233,10 +265,10 @@ export default function App() {
         <small>{item.course}</small>
         <strong>{items === upcoming && `#${index + 1} · `}{item.title}</strong>
         <div title={item.estimate_source}>
-          {item.estimate_source === 'AI' && 'AI · '}{hoursLabel(item)}
+          {manualHours(item) != null ? 'Edited · ' : item.estimate_source === 'AI' && 'AI · '}{hoursLabel(item)}
         </div>
         {!item.is_reminder && <>
-        {item.steps?.length > 0 && <details>
+        {manualHours(item) == null && item.steps?.length > 0 && <details>
           <summary>Study steps</summary>
           <ol>{item.steps.map((step, i) => <li key={i}>{step.task} · {step.minutes} min</li>)}</ol>
         </details>}
@@ -288,7 +320,7 @@ export default function App() {
         </div>}
         <div className="scroll"><div className="grid">
           <div className="cap"></div>{week.map((d,i) => <div className={'day '+(dateKey(d)===dateKey(today)?'current':'')} key={i}>{days[i]}<strong>{d.getDate()}</strong></div>)}
-          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{due.filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map((a,i) => <small key={i}>
+          <small className="due-label">Due</small>{week.map(d => <div className="deadlines" key={dateKey(d)}>{[...due, ...completed].filter(a => String(a.due_date).slice(0,10)===dateKey(d)).map(a => <small key={assignmentKey(a)} title={a.course} className={done.has(assignmentKey(a)) ? 'done' : ''}>
             {a.title} · {hoursLabel(a)}
           </small>)}</div>)}
           <div>{hours.map(h => <div className="hour" key={h}>{hourLabel(h)}</div>)}</div>
@@ -314,6 +346,13 @@ export default function App() {
           {assignments.length ? 'Refresh Canvas feed' : 'Connect Canvas'}
         </button>
         {needsRefresh && <p>Refresh Canvas to calculate hours for saved assignments.</p>}
+        {assignments.some(a => !a.is_reminder) && <details>
+          <summary>Edit assignments</summary>
+          <AssignmentList today={dateKey(today)} onChange={updateAssignment}
+            assignments={assignments.filter(a => !a.is_reminder).map(a => ({
+              ...a, completed:done.has(assignmentKey(a)), estimated_hours:studyHours(a)
+            }))} />
+        </details>}
         <h3>Upcoming ({upcoming.length})</h3>
         {upcoming.length ? renderList(upcoming) : <p>No upcoming assignments.</p>}
         {overdue.length > 0 && <details>
