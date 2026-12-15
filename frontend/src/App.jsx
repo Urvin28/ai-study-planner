@@ -81,6 +81,8 @@ export default function App() {
   const [draft, setDraft] = useState(defaultSlot)
   const [feed, setFeed] = useState('')
   const [busy, setBusy] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [generatedSchedule, setGeneratedSchedule] = useState([])
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
   const [notice, setNotice] = useState('')
@@ -126,7 +128,7 @@ export default function App() {
     event.preventDefault()
     setBusy(true); setError('')
     try {
-      const res = await fetch('http://127.0.0.1:8001/api/assignments', {
+      const res = await fetch('http://127.0.0.1:8000/api/assignments', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
           feed_link:feed.trim(),
@@ -155,6 +157,28 @@ export default function App() {
       setFeed(''); setModal('')
     } catch (err) { setError(err instanceof TypeError ? 'Cannot reach the API. Check that the backend is running.' : err.message) }
     finally { setBusy(false) }
+  }
+
+  async function generateStudySchedule() {
+    setGenerating(true)
+    setError('')
+    try {
+      const res = await fetch('http://localhost:8000/api/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assignments: assignments,
+          availability: slots.filter(s => s.type === 'study')
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Schedule generation failed.')
+      setNotice('Study schedule generated successfully!')
+      setGeneratedSchedule(data.schedule || [])    } catch (err) {
+      setError(err.message)
+    } finally {
+      setGenerating(false)
+    }
   }
   function updateAssignment(target, changes) {
     const key = assignmentKey(target)
@@ -307,6 +331,13 @@ export default function App() {
     </main> : <main>
       <header className="heading"><div><h1>Weekly planner</h1><p>{name}’s classes, study time, and deadlines</p></div>
         <button className="primary" onClick={() => edit(defaultSlot())}>+ Add time block</button></header>
+        <button
+          className="primary"
+          onClick={generateStudySchedule}
+          disabled={generating || assignments.length === 0}
+        >
+          {generating ? 'Generating...' : 'Generate Study Schedule'}
+        </button>
       {notice && <p role="status">{notice}</p>}
       <div className="layout"><section className="card calendar">
         <header className="toolbar"><h2>{shortDate(monday)} – {shortDate(week[6])}, {week[6].getFullYear()}</h2>
@@ -327,20 +358,21 @@ export default function App() {
           {days.map((day,i) => <div className="column" key={day}>{hours.map(h => <button className="cell" key={h} aria-label={'Add block '+day+' '+hourLabel(h)} onClick={() => edit(defaultSlot(i,h))}/>)}
             {slots.filter(s => s.day===i).map(s => <button key={s.id} className={'block '+s.type+(s.type==='study' && current.excluded.includes(i) ? ' paused' : '')}
               style={{top:(minutes(s.start)-first*60)/60*52,height:(minutes(s.end)-minutes(s.start))/60*52}}
-              title={s.title+' '+s.start+'–'+s.end} onClick={() => edit(s)}><b>{s.title}</b><small>{s.start}–{s.end}</small></button>)}
-            {current.sessions.filter(s => s.day === i).map(s => {
-              const item = byKey.get(s.key)
-              const label = item?.title || 'Study'
-              const time = n => String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0')
-              const range = time(s.start)+'–'+time(s.end)
-              return <button key={s.start} className="block session"
-                style={{top:(s.start-first*60)/60*52,height:(s.end-s.start)/60*52}}
-                title={label+' '+range} onClick={() => ask(item)}>
-                <b>{label}</b><small style={{color:'inherit'}}>{range}</small>
-              </button>
-            })}
-          </div>)}
-        </div></div><footer><span>● Planned study</span><span>● Study availability</span><span>● Class / busy</span></footer>
+              title={s.title+' '+s.start+'–'+s.end} onClick={() => edit(s)}><b>{s.title}</b><small>{s.start}–{s.end}</small></button>)}</div>)}
+            {generatedSchedule.filter(item => item.day === i).map((item, index) => (
+              <div
+                key={index}
+                className="block study"
+                style={{
+                  top: (minutes(item.start) - first * 60) / 60 * 52,
+                  height: item.hours * 52
+                }}
+              >
+                <b>{item.title}</b>
+                <small>{item.start} · Study session</small>
+              </div>
+            ))}
+        </div></div><footer><span>● Study availability</span><span>● Class / busy</span></footer>
       </section><aside className="card"><h2>Assignments</h2>
         <button className="connect" onClick={() => open('canvas')}>
           {assignments.length ? 'Refresh Canvas feed' : 'Connect Canvas'}
