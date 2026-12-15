@@ -23,7 +23,7 @@ app = FastAPI(title="Study Planner API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173",
-                  "https://ai-study-planner-vcpj.onrender.com"],
+                  "https://ai-study-planner-1-er3c.onrender.com"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
