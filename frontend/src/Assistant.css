@@ -1,0 +1,22 @@
+.ask {position:fixed;bottom:20px;right:22px;z-index:3;border-radius:30px;padding:13px 22px;box-shadow:0 5px 18px #183d3433}
+.assistant[open] {display:flex;flex-direction:column;gap:14px;margin:0 0 0 auto;width:min(430px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px;padding:22px}
+.assistant form {margin:0;gap:10px}
+.assistant textarea,dialog textarea {resize:vertical;font:inherit;color:inherit;border:1px solid #afbeb5;border-radius:10px;width:100%;padding:12px}
+.topic {overflow:auto;max-height:24vh;flex-shrink:0}
+.topic textarea {height:110px;margin-top:8px}
+summary {cursor:pointer}
+.conversation {overflow:auto;flex:1;min-height:100px;overflow-wrap:anywhere}
+.conversation > div,.conversation > p {white-space:pre-wrap;padding:12px 15px;border-radius:14px;margin:10px 0;background:#f2f5ed}
+.conversation .user {background:var(--green);color:white;margin-left:14%}
+.conversation .preview {background:#fbfcf7;border:1px solid var(--line)}
+.changes {margin-bottom:14px}
+.changes div {padding:6px 0;border-bottom:1px solid var(--line)}
+.choices,.planBar {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.planBar {padding:0 16px 10px;font-size:13px;justify-content:space-between}
+.session {background:#215b49;color:white;border:1px solid white;z-index:1;font-size:11px}
+.session:hover {background:#174a3e}
+.block.study {text-align:left;display:flex;flex-direction:column;justify-content:flex-start}
+.paused {opacity:.55;background:#e6e9e4;text-decoration:line-through}
+aside li {overflow-wrap:anywhere}
+aside li button {font-size:13px;padding:5px 8px;margin:4px 4px 4px 0}
+main {padding-bottom:90px}
