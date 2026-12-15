@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import Assistant from './Assistant'
 import AssignmentList from './components/AssignmentList'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const empty = { slots: [], assignments: [] }
@@ -128,7 +129,7 @@ export default function App() {
     event.preventDefault()
     setBusy(true); setError('')
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/assignments', {
+      const res = await fetch(`${API_URL}/api/assignments`, {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
           feed_link:feed.trim(),
