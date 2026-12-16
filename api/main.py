@@ -166,11 +166,45 @@ def generate_schedule(request: ScheduleRequest):
 
         analyzer = WorkloadAnalyzer(assignments)
         prioritized = analyzer.prepare(date.today())
-
         availability = WeeklyAvailability(request.availability)
-        schedule = create_schedule(prioritized, availability)
+        schedule = create_schedule(prioritized, availability, date.today())
+        
+        #Calculate total hours needed for assignments
+        total_required = 0
+        for item in request.assignments:
 
-        return {"schedule": schedule}
+            if item.get("completed", False) == False and item["due_date"] >= date.today().isoformat():
+                hours = item.get("planned_hours", item.get("estimated_hours", 0))
+                total_required = total_required + float(hours)
 
+            # Calculate total hours scheduled
+            total_scheduled = 0
+            for item in schedule:
+                total_scheduled = total_scheduled + float(item["hours"])
+
+            
+            # Calculate remaining hours
+            remaining_hours = total_required - total_scheduled
+            if remaining_hours < 0:
+                remaining_hours = 0
+            
+            print("Total required:", total_required)
+            print("Total scheduled:", total_scheduled)
+            print("Remaining hours:", remaining_hours)
+
+            # Create warning if there are not enough study hours
+            warning = None
+            if remaining_hours > 0:
+                warning = {
+                    "message": "Not enough study time available to complete all assignments.",
+                    "required_hours": round(total_required, 2),
+                    "scheduled_hours": round(total_scheduled, 2),
+                    "remaining_hours": round(remaining_hours, 2)
+                }
+        return {
+            "schedule": schedule,
+            "warning": warning
+        }
+    
     except (ValueError, KeyError, TypeError) as error:
         raise HTTPException(400, str(error)) from error

@@ -87,6 +87,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
   const [notice, setNotice] = useState('')
+  const [warning, setWarning] = useState(null)
   const profile = profiles[name] || empty
   const { slots, assignments } = profile
   const today = new Date()
@@ -163,6 +164,7 @@ export default function App() {
   async function generateStudySchedule() {
     setGenerating(true)
     setError('')
+    setWarning(null)
     try {
       const res = await fetch(`${API_URL}/api/schedule`, {
         method: 'POST',
@@ -175,7 +177,8 @@ export default function App() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Schedule generation failed.')
       setNotice('Study schedule generated successfully!')
-      setGeneratedSchedule(data.schedule || [])    } catch (err) {
+      setGeneratedSchedule(data.schedule || []) 
+      setWarning(data.warning)   } catch (err) {
       setError(err.message)
     } finally {
       setGenerating(false)
@@ -340,6 +343,16 @@ export default function App() {
           {generating ? 'Generating...' : 'Generate Study Schedule'}
         </button>
       {notice && <p role="status">{notice}</p>}
+      {warning && (
+        <div className="warning-message">
+          <h3> !! Not enough study time available !!</h3>
+          <p>{warning.message}</p>
+          <p>Hours required: {warning.required_hours}</p>
+          <p>Hours scheduled: {warning.scheduled_hours}</p>
+          <p>Hours remaining: {warning.remaining_hours}</p>
+          <p>Consider adding more study hours to your availability.</p>
+        </div>
+      )}
       <div className="layout"><section className="card calendar">
         <header className="toolbar"><h2>{shortDate(monday)} – {shortDate(week[6])}, {week[6].getFullYear()}</h2>
           <div><button aria-label="Previous week" onClick={() => setOffset(offset-1)}>‹</button>

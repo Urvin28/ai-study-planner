@@ -70,3 +70,5 @@ li.done strong{text-decoration:line-through;color:var(--muted)}
 .past-toggle{margin-top:12px}
 .past{opacity:.75}
 .deadlines small.done{text-decoration:line-through;opacity:.6}
+.warning-message{background-color: #fff3cd;border: 1px solid #ffc107;border-radius: 8px;padding: 16px;margin: 16px 0;color: #664d03;}
+.warning-message h3{margin-top: 0;}
