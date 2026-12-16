@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 import matplotlib.pyplot as plt
 
 class Booking:
@@ -97,43 +97,83 @@ class WeeklyAvailability:
         """
         return len(self.blocks)
     
-def create_schedule(assignments, availability):
+def create_schedule(assignments, availability, planning_date=None):
     """Create a weekly schedule using prioritized assignments.
     """
+    enforce_dates = planning_date is not None
+    if planning_date is None:
+        planning_date = date.today()
+
     schedule = []
     used_blocks = []
-    
+    week_start = planning_date - timedelta(days=planning_date.weekday())
+
+    def get_due_date(assignment):
+        return assignment.get("due_date", "9999-12-31")
+
+    assignments = sorted(assignments, key=get_due_date)
+
     for assignment in assignments:
-        hours_needed = assignment["planned_hours"]
-        
-        for day in range(7):
-            study_blocks = availability.get_study_blocks(day)
-        
-            for block in availability.get_study_blocks(day):
-                if block not in used_blocks:
-                    start_hour = int(block.start[:2])
-                    end_hour = int(block.end[:2])
-                    available_hours = end_hour - start_hour
+            # Skip completed assignments
+            if assignment.get("completed", False):
+                continue
+
+            # Read assignment due date
+            if assignment.get("due_date"):
+                due_date = date.fromisoformat(assignment["due_date"])
+            else:
+                due_date = None
+
+            # Skip overdue assignments
+            if due_date is not None and due_date <= planning_date:
+                continue
+
+            hours_needed = float(assignment["planned_hours"])
+
+            for day in range(7):
+                # Convert weekday to actual calendar date
+                block_date = week_start + timedelta(days=day)
+
+                # Skip days before today
+                if enforce_dates and block_date < planning_date:
+                    continue
+
+                # Skip days on or after the due date
+                if due_date is not None and block_date >= due_date:
+                    continue
+                study_blocks = availability.get_study_blocks(day)
+
+                for block in study_blocks:
+                    # Do not reuse a study block
+                    if block in used_blocks:
+                        continue
+                    start_minutes = (
+                        int(block.start[:2]) * 60 +
+                        int(block.start[3:])
+                    )
+                    end_minutes = (
+                        int(block.end[:2]) * 60 +
+                        int(block.end[3:])
+                    )
+                    available_hours = (end_minutes - start_minutes) / 60
                     
-                    if hours_needed > 0:
-                        hours_to_schedule = min(hours_needed, available_hours)
-                        schedule.append({
-                            "course": assignment["course"],
-                            "title": assignment["title"],
-                            "day": day,
-                            "start": block.start,
-                            "end": block.end,
-                            "hours": hours_to_schedule
-                        })
-                        hours_needed = hours_needed - hours_to_schedule
-                        used_blocks.append(block)
+                    if hours_needed <= 0:
                         break
-                    
+                    hours_to_schedule = min(hours_needed, available_hours)
+                    scheduled_end = start_minutes + int(hours_to_schedule * 60)
+                    schedule.append({
+                        "course": assignment["course"],
+                        "title": assignment["title"],
+                        "day": day,
+                        "date": block_date.isoformat(),
+                        "start": block.start,
+                        "end": f"{scheduled_end // 60:02d}:{scheduled_end % 60:02d}",
+                        "hours": hours_to_schedule
+                    })
+                    hours_needed -= hours_to_schedule
+                    used_blocks.append(block)
                 if hours_needed <= 0:
                     break
-
-            if hours_needed <= 0:
-                break
     return schedule
 
 
