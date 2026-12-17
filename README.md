@@ -146,7 +146,15 @@ For the AI features, set your key before starting the backend: `export OPENAI_AP
 - **Logical flow:** load data → analyze workload → create schedule → show chart.
 - **Video:** project pitch followed by a live demo (see **Project Video** above).
 
-## Group Members and Contributions
+## Group Members
+
+| Name | Email | Stevens ID |
+|---|---|---|
+| Amy Arias | aariasra@stevens.edu | 20023749 |
+| Urvin Chandpra | ksavage@stevens.edu | 20015376 |
+| Kailyn Savage | uchandpa@stevens.edu | 20049113 |
+
+## Contributions
 
 - **Amy Arias (Canvas Data & Integration):** `Assignment` class, loading assignments from the Canvas feed and CSV, sample data and tests, React setup and assignment list, website deployment.
 - **Urvin Chandpra (Workload Analysis & AI):** `WorkloadAnalyzer`, AI estimates, AI assistant, backend API.
