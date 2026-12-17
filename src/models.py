@@ -15,7 +15,6 @@ class Assignment:
         self.estimated_hours = to_hours(estimated_hours)
         self.completed = completed
         self.description = ""
-        self.weight = None
 
     def to_dict(self):
         """Return the assignment as a dictionary (used when saving to a file)."""
@@ -26,7 +25,6 @@ class Assignment:
             "estimated_hours": self.estimated_hours,
             "completed": self.completed,
             "description": self.description,
-            "weight": self.weight,
         }
 
     def __str__(self):

@@ -4,7 +4,6 @@ from icalendar import Calendar
 from datetime import datetime
 
 from src.models import Assignment
-from src.syllabus import add_syllabus
 
 SAMPLE_FILE = "data/sample_assignments.csv"
 
@@ -71,12 +70,11 @@ def load_from_feed(link_or_file):
     return assignments
 
 
-def load_assignments(feed_link=None, syllabi=None):
+def load_assignments(feed_link=None):
     """Main function the rest of the project uses to get all the Student's assignments.
 
     If a Canvas feed link is given, load from Canvas.
     If not (or if Canvas fails), use the sample data so the program still works.
-    Each syllabus adds grade weights and any assignments that aren't on Canvas.
     """
     assignments = []
     if feed_link:
@@ -85,10 +83,6 @@ def load_assignments(feed_link=None, syllabi=None):
             print("Using sample data instead.")
     if not assignments:
         assignments = load_from_csv(SAMPLE_FILE)
-
-    if syllabi:
-        for course, syllabus_path in syllabi.items():
-            add_syllabus(assignments, course, syllabus_path)
     return assignments
 
 
