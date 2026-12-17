@@ -1,11 +1,11 @@
 course,title,due_date,estimated_hours,completed
-Machine Learning,Homework 5,2026-12-02,3,false
-Machine Learning,Quiz 4,2026-12-04,1.5,false
-Machine Learning,Final Project Report,2026-12-14,10,false
-Data Structures,Lab 9: Hash Tables,2026-12-03,2,false
-Data Structures,Exam 3,2026-12-10,6,false
-Data Structures,Lab 8: Heaps,2026-11-25,2,true
-Technical Writing,Peer Review Draft,2026-12-05,,false
-Technical Writing,Final Portfolio,2026-12-15,8,false
-Linear Algebra,Problem Set 11,2026-12-04,,false
-Linear Algebra,Final Exam,2026-12-16,8,false
+Machine Learning,Homework 5,2027-05-02,3,false
+Machine Learning,Quiz 4,2027-05-04,1.5,false
+Machine Learning,Final Project Report,2027-05-14,10,false
+Data Structures,Lab 9: Hash Tables,2027-05-03,2,false
+Data Structures,Exam 3,2027-05-10,6,false
+Data Structures,Lab 8: Heaps,2027-04-25,2,true
+Technical Writing,Peer Review Draft,2027-05-05,,false
+Technical Writing,Final Portfolio,2027-05-15,8,false
+Linear Algebra,Problem Set 11,2027-05-04,,false
+Linear Algebra,Final Exam,2027-05-16,8,false
